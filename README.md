@@ -12,6 +12,9 @@ Make sure to leave a :star: :)
 This is Hangover, a project started by André Zwing and Stefan Dösinger in 2016 that can
 run x86_64 and x86_32 Windows applications on aarch64 Wine.
 
+Droidspaces packaging, versioning and test-build details for this fork are
+documented in [docs/DROIDSPACES.md](docs/DROIDSPACES.md).
+
 ### How it works
 Hangover uses emulator DLLs to emulate only the application you want to run, rather than an entire Wine installation. It does not require 32-bit Unix libraries, and you can also run applications natively without emulation (like ARM64 7-Zip on ARM64).
 
