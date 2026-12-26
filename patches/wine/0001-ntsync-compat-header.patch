@@ -1,17 +1,19 @@
 diff --git a/dlls/ntdll/unix/ntsync_tmp.h b/dlls/ntdll/unix/ntsync_tmp.h
 new file mode 100644
-index 0000000..b991d29
+index 0000000..b937284
 --- /dev/null
 +++ b/dlls/ntdll/unix/ntsync_tmp.h
-@@ -0,0 +1,104 @@
+@@ -0,0 +1,75 @@
 +/* SPDX-License-Identifier: GPL-2.0 WITH Linux-syscall-note */
 +/*
-+ * NTSync ABI compatibility fallback for Wine.
++ * NTSync ABI definitions for Wine.
 + *
-+ * Prefer the system <linux/ntsync.h> when configure found it. Older
-+ * userspace headers (for example in Ubuntu 22.04/24.04 build containers)
-+ * may lack the header entirely or lack newer read ioctls; provide only the
-+ * missing ABI without redefining anything already supplied by the kernel.
++ * Define the final Linux 6.14 NTSync userspace ABI directly instead of
++ * including the build host's <linux/ntsync.h>. Some distributions ship an
++ * older experimental header (for example Debian 13's Linux 6.12 header, which
++ * only defines NTSYNC_IOC_CREATE_SEM/NTSYNC_IOC_SEM_POST with a different
++ * struct layout and ioctl direction). Including such a header would expose
++ * an incomplete and incompatible ABI.
 + *
 + * Structures and ioctls are derived from Linux include/uapi/linux/ntsync.h
 + * (Copyright (C) 2021-2022 Elizabeth Figura <zfigura@codeweavers.com>) and
@@ -24,14 +26,10 @@ index 0000000..b991d29
 +#ifndef WINE_NTSYNC_TMP_H
 +#define WINE_NTSYNC_TMP_H
 +
-+#ifdef HAVE_LINUX_NTSYNC_H
-+# include <linux/ntsync.h>
-+#endif
-+#include <sys/ioctl.h>
++#ifdef __linux__
 +
-+#ifndef NTSYNC_IOC_CREATE_SEM
-+# include <linux/types.h>
-+# include <sys/ioctl.h>
++#include <linux/types.h>
++#include <sys/ioctl.h>
 +
 +struct ntsync_sem_args {
 +    __u32 count;
@@ -62,50 +60,23 @@ index 0000000..b991d29
 +};
 +
 +#define NTSYNC_MAX_WAIT_COUNT 64
-+#endif /* !NTSYNC_IOC_CREATE_SEM */
 +
-+#ifndef NTSYNC_IOC_CREATE_SEM
 +#define NTSYNC_IOC_CREATE_SEM _IOW('N', 0x80, struct ntsync_sem_args)
-+#endif
-+#ifndef NTSYNC_IOC_WAIT_ANY
 +#define NTSYNC_IOC_WAIT_ANY _IOWR('N', 0x82, struct ntsync_wait_args)
-+#endif
-+#ifndef NTSYNC_IOC_WAIT_ALL
 +#define NTSYNC_IOC_WAIT_ALL _IOWR('N', 0x83, struct ntsync_wait_args)
-+#endif
-+#ifndef NTSYNC_IOC_CREATE_MUTEX
 +#define NTSYNC_IOC_CREATE_MUTEX _IOW('N', 0x84, struct ntsync_mutex_args)
-+#endif
-+#ifndef NTSYNC_IOC_SEM_RELEASE
 +#define NTSYNC_IOC_SEM_RELEASE _IOWR('N', 0x81, __u32)
-+#endif
-+#ifndef NTSYNC_IOC_MUTEX_UNLOCK
 +#define NTSYNC_IOC_MUTEX_UNLOCK _IOWR('N', 0x85, struct ntsync_mutex_args)
-+#endif
-+#ifndef NTSYNC_IOC_MUTEX_KILL
 +#define NTSYNC_IOC_MUTEX_KILL _IOW('N', 0x86, __u32)
-+#endif
-+#ifndef NTSYNC_IOC_CREATE_EVENT
 +#define NTSYNC_IOC_CREATE_EVENT _IOW('N', 0x87, struct ntsync_event_args)
-+#endif
-+#ifndef NTSYNC_IOC_EVENT_SET
 +#define NTSYNC_IOC_EVENT_SET _IOR('N', 0x88, __u32)
-+#endif
-+#ifndef NTSYNC_IOC_EVENT_RESET
 +#define NTSYNC_IOC_EVENT_RESET _IOR('N', 0x89, __u32)
-+#endif
-+#ifndef NTSYNC_IOC_EVENT_PULSE
 +#define NTSYNC_IOC_EVENT_PULSE _IOR('N', 0x8a, __u32)
-+#endif
-+#ifndef NTSYNC_IOC_SEM_READ
 +#define NTSYNC_IOC_SEM_READ _IOR('N', 0x8b, struct ntsync_sem_args)
-+#endif
-+#ifndef NTSYNC_IOC_MUTEX_READ
 +#define NTSYNC_IOC_MUTEX_READ _IOR('N', 0x8c, struct ntsync_mutex_args)
-+#endif
-+#ifndef NTSYNC_IOC_EVENT_READ
 +#define NTSYNC_IOC_EVENT_READ _IOR('N', 0x8d, struct ntsync_event_args)
-+#endif
++
++#endif /* __linux__ */
 +
 +#endif /* WINE_NTSYNC_TMP_H */
 diff --git a/dlls/ntdll/unix/sync.c b/dlls/ntdll/unix/sync.c
@@ -140,18 +111,20 @@ index 522d9a4..4057901 100644
  
 diff --git a/server/ntsync_tmp.h b/server/ntsync_tmp.h
 new file mode 100644
-index 0000000..b991d29
+index 0000000..b937284
 --- /dev/null
 +++ b/server/ntsync_tmp.h
-@@ -0,0 +1,104 @@
+@@ -0,0 +1,75 @@
 +/* SPDX-License-Identifier: GPL-2.0 WITH Linux-syscall-note */
 +/*
-+ * NTSync ABI compatibility fallback for Wine.
++ * NTSync ABI definitions for Wine.
 + *
-+ * Prefer the system <linux/ntsync.h> when configure found it. Older
-+ * userspace headers (for example in Ubuntu 22.04/24.04 build containers)
-+ * may lack the header entirely or lack newer read ioctls; provide only the
-+ * missing ABI without redefining anything already supplied by the kernel.
++ * Define the final Linux 6.14 NTSync userspace ABI directly instead of
++ * including the build host's <linux/ntsync.h>. Some distributions ship an
++ * older experimental header (for example Debian 13's Linux 6.12 header, which
++ * only defines NTSYNC_IOC_CREATE_SEM/NTSYNC_IOC_SEM_POST with a different
++ * struct layout and ioctl direction). Including such a header would expose
++ * an incomplete and incompatible ABI.
 + *
 + * Structures and ioctls are derived from Linux include/uapi/linux/ntsync.h
 + * (Copyright (C) 2021-2022 Elizabeth Figura <zfigura@codeweavers.com>) and
@@ -164,14 +137,10 @@ index 0000000..b991d29
 +#ifndef WINE_NTSYNC_TMP_H
 +#define WINE_NTSYNC_TMP_H
 +
-+#ifdef HAVE_LINUX_NTSYNC_H
-+# include <linux/ntsync.h>
-+#endif
-+#include <sys/ioctl.h>
++#ifdef __linux__
 +
-+#ifndef NTSYNC_IOC_CREATE_SEM
-+# include <linux/types.h>
-+# include <sys/ioctl.h>
++#include <linux/types.h>
++#include <sys/ioctl.h>
 +
 +struct ntsync_sem_args {
 +    __u32 count;
@@ -202,49 +171,22 @@ index 0000000..b991d29
 +};
 +
 +#define NTSYNC_MAX_WAIT_COUNT 64
-+#endif /* !NTSYNC_IOC_CREATE_SEM */
 +
-+#ifndef NTSYNC_IOC_CREATE_SEM
 +#define NTSYNC_IOC_CREATE_SEM _IOW('N', 0x80, struct ntsync_sem_args)
-+#endif
-+#ifndef NTSYNC_IOC_WAIT_ANY
 +#define NTSYNC_IOC_WAIT_ANY _IOWR('N', 0x82, struct ntsync_wait_args)
-+#endif
-+#ifndef NTSYNC_IOC_WAIT_ALL
 +#define NTSYNC_IOC_WAIT_ALL _IOWR('N', 0x83, struct ntsync_wait_args)
-+#endif
-+#ifndef NTSYNC_IOC_CREATE_MUTEX
 +#define NTSYNC_IOC_CREATE_MUTEX _IOW('N', 0x84, struct ntsync_mutex_args)
-+#endif
-+#ifndef NTSYNC_IOC_SEM_RELEASE
 +#define NTSYNC_IOC_SEM_RELEASE _IOWR('N', 0x81, __u32)
-+#endif
-+#ifndef NTSYNC_IOC_MUTEX_UNLOCK
 +#define NTSYNC_IOC_MUTEX_UNLOCK _IOWR('N', 0x85, struct ntsync_mutex_args)
-+#endif
-+#ifndef NTSYNC_IOC_MUTEX_KILL
 +#define NTSYNC_IOC_MUTEX_KILL _IOW('N', 0x86, __u32)
-+#endif
-+#ifndef NTSYNC_IOC_CREATE_EVENT
 +#define NTSYNC_IOC_CREATE_EVENT _IOW('N', 0x87, struct ntsync_event_args)
-+#endif
-+#ifndef NTSYNC_IOC_EVENT_SET
 +#define NTSYNC_IOC_EVENT_SET _IOR('N', 0x88, __u32)
-+#endif
-+#ifndef NTSYNC_IOC_EVENT_RESET
 +#define NTSYNC_IOC_EVENT_RESET _IOR('N', 0x89, __u32)
-+#endif
-+#ifndef NTSYNC_IOC_EVENT_PULSE
 +#define NTSYNC_IOC_EVENT_PULSE _IOR('N', 0x8a, __u32)
-+#endif
-+#ifndef NTSYNC_IOC_SEM_READ
 +#define NTSYNC_IOC_SEM_READ _IOR('N', 0x8b, struct ntsync_sem_args)
-+#endif
-+#ifndef NTSYNC_IOC_MUTEX_READ
 +#define NTSYNC_IOC_MUTEX_READ _IOR('N', 0x8c, struct ntsync_mutex_args)
-+#endif
-+#ifndef NTSYNC_IOC_EVENT_READ
 +#define NTSYNC_IOC_EVENT_READ _IOR('N', 0x8d, struct ntsync_event_args)
-+#endif
++
++#endif /* __linux__ */
 +
 +#endif /* WINE_NTSYNC_TMP_H */

@@ -91,10 +91,14 @@ The script verifies the full series in a temporary git worktree first, refuses
 to overwrite unrelated uncommitted changes, and is idempotent when the checkout
 already matches the fully patched state.
 
-`patches/wine/0001-ntsync-compat-header.patch` prefers the build system's
-`<linux/ntsync.h>` and falls back to a small compatible header when older
-userspace headers are missing the header or newer read ioctls. Client and
-server copies are identical. Runtime availability still comes from Wine's
+`patches/wine/0001-ntsync-compat-header.patch` provides the final Linux 6.14
+NTSync userspace ABI directly on Linux instead of including the build host's
+`<linux/ntsync.h>`. This covers both containers whose headers lack the header
+entirely (Ubuntu 22.04/24.04) and older experimental headers such as Debian
+13's Linux 6.12 header, which only defines an incomplete, incompatible
+`NTSYNC_IOC_CREATE_SEM`/`NTSYNC_IOC_SEM_POST` ABI. Non-Linux builds keep
+Wine's original fallback. Client and server copies are identical. Runtime
+availability still comes from Wine's
 `/dev/ntsync` open path and server fd handoff: when the device is missing or
 not accessible, `inproc_device_fd` stays negative and Wine uses its original
 server-side synchronization path.
